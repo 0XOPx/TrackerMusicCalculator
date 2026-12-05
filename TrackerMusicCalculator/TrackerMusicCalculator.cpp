@@ -1,9 +1,10 @@
 #include <iostream>
 #include <string> // For compatibility with std::string
+#include "TextFunctions.h"
 
 int main()
 {
-    // std::cout << "Hello World!\n"; We don't need this!
+	// std::cout << "Hello World!\n"; We don't need this!
 	std::cout << "Welcome to the Tracker Music Calculator!\n";
 	std::cout << "Select a mode:\n";
 	std::cout << "1. Classic\n";
@@ -22,7 +23,7 @@ int main()
 		std::string confirmation;
 		std::cout << "(Y/N) > ";
 		std::cin >> confirmation;
-		if (confirmation == "yes" || confirmation == "Yes" || confirmation == "y" || confirmation == "Y")
+		if (to_lower(confirmation) == "yes" || to_lower(confirmation) == "y")
 		{
 			int ticksPerRow = 0.0; // Default
 			std::cout << "Great! Now enter the Ticks Per Row.\n";
@@ -63,7 +64,7 @@ int main()
 		std::string confirmation;
 		std::cout << "(Y/N) > ";
 		std::cin >> confirmation;
-		if (confirmation == "yes" || confirmation == "Yes" || confirmation == "y" || confirmation == "Y")
+		if (to_lower(confirmation) == "yes" || to_lower(confirmation) == "y")
 		{
 			int rowsPerBeat = 0.0; // Default
 			std::cout << "Great! Now enter the Rows Per Beat.\n";
@@ -73,7 +74,7 @@ int main()
 			std::string confirmation2;
 			std::cout << "(Y/N) > ";
 			std::cin >> confirmation2;
-			if (confirmation2 == "yes" || confirmation2 == "Yes" || confirmation2 == "y" || confirmation2 == "Y")
+			if (to_lower(confirmation2) == "yes" || to_lower(confirmation2) == "y")
 			{
 				std::cout << "Great! Now proceesing the calculation...\n";
 				// Here goes the calculation...
