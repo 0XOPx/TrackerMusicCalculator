@@ -9,7 +9,7 @@ int main()
 	std::cout << "1. Classic\n";
 	std::cout << "2. Modern\n";
 	int mode;
-	std::cout << "(Y/N) > ";
+	std::cout << "(1/2) > ";
 	std::cin >> mode;
 	if (mode == 1)
 	{
