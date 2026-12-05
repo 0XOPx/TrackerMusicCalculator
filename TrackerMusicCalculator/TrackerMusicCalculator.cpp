@@ -33,7 +33,7 @@ int main()
 			std::string confirmation2;
 			std::cout << "(Y/N) > ";
 			std::cin >> confirmation2;
-			if (confirmation2 == "yes" || confirmation2 == "Yes" || confirmation2 == "y" || confirmation2 == "Y")
+			if (to_lower(confirmation2) == "yes" || to_lower(confirmation2) == "y")
 			{
 				std::cout << "Great! Now proceesing the calculation...\n";
 				// Here goes the calculation...
