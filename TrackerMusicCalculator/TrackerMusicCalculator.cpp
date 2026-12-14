@@ -143,14 +143,20 @@ int main()
                 std::cout << "Thank you for using the Tracker Music Calculator!\n";
                 return 0;
             }
-            else
+            else if (to_lower(confirmation2) == "no" || to_lower(confirmation2) == "n")
             {
                 std::cout << "Please restart the program and enter the correct Rows Per Beat.\n";
             }
+            else { 
+                std::cout << "This is not a option!\n";
+            }
         }
-        else
+        else if (to_lower(confirmation) == "no" || to_lower(confirmation) == "n")
         {
             std::cout << "Please restart the program and enter the correct BPM.\n";
+        }
+        else { 
+            std::cout << "This is not a option!\n";
         }
     }
     else
