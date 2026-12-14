@@ -122,7 +122,7 @@ int main()
 
         if (to_lower(confirmation) == "yes" || to_lower(confirmation) == "y")
         {
-            int rowsPerBeat = 0;
+            double rowsPerBeat = 0;
             std::cout << "Great! Now enter the Rows Per Beat.\n> ";
             std::cin >> rowsPerBeat;
             std::cout << "You entered: " << rowsPerBeat << " Rows Per Beat. Is that right?\n";
