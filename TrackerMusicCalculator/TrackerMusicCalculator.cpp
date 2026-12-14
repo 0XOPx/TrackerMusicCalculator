@@ -1,19 +1,60 @@
 #include <iostream>
 #include <string>
-#include <iomanip> // for setprecision
+#include <iomanip>
+#include <sstream>
 #include "TextFunctions.h"
 
-// Helper: let Polish users type 132,69
-double readDoublePolish(const std::string& prompt)
-{
-    std::string input;
-    std::cout << prompt;
-    std::cin >> input;
+// Remembers what YOU used: '.' or ','
+// Default is '.'
+char decimalSep = '.';
 
-    for (char& c : input) {
-        if (c == ',') c = '.';
+// Reads a number that can use , OR .
+// And remembers which one you used for the output
+double readDouble(const std::string& prompt)
+{
+    while (true)
+    {
+        std::string input;
+        std::cout << prompt;
+        std::cin >> input;
+
+        // Remember separator for output
+        if (input.find(',') != std::string::npos) {
+            decimalSep = ',';
+        }
+        else if (input.find('.') != std::string::npos) {
+            decimalSep = '.';
+        }
+
+        // Polish comma -> C++ dot for calculation
+        for (char& c : input) {
+            if (c == ',') c = '.';
+        }
+
+        try {
+            return std::stod(input);
+        }
+        catch (...) {
+            std::cout << "That's not a valid number, try again.\n";
+            std::cin.clear();
+        }
     }
-    return std::stod(input);
+}
+
+// Formats a double using YOUR separator
+std::string formatDouble(double value)
+{
+    std::ostringstream out;
+    out << std::fixed << std::setprecision(2) << value;
+    std::string s = out.str();
+
+    // out always gives "132.69", swap to "132,69" if you used comma
+    if (decimalSep == ',') {
+        for (char& c : s) {
+            if (c == '.') c = ',';
+        }
+    }
+    return s;
 }
 
 int main()
@@ -28,10 +69,9 @@ int main()
 
     if (mode == 1)
     {
-        double bpm = 0.0;
         std::cout << "Classic mode selected.\n";
-        bpm = readDoublePolish("Please enter the BPM (Beats Per Minute, supports fractional values, MPTM only.):\n> ");
-        std::cout << "You entered: " << bpm << " BPM. Is that right?\n";
+        double bpm = readDouble("Please enter the BPM (Beats Per Minute, supports fractional values, MPTM only.):\n> ");
+        std::cout << "You entered: " << formatDouble(bpm) << " BPM. Is that right?\n";
 
         std::string confirmation;
         std::cout << "(Y/N) > ";
@@ -39,7 +79,7 @@ int main()
 
         if (to_lower(confirmation) == "yes" || to_lower(confirmation) == "y")
         {
-            int ticksPerRow = 0; // fixed: was 0.0
+            int ticksPerRow = 0;
             std::cout << "Great! Now enter the Ticks Per Row.\n> ";
             std::cin >> ticksPerRow;
             std::cout << "You entered: " << ticksPerRow << " Ticks Per Row. Is that right?\n";
@@ -56,8 +96,7 @@ int main()
                 }
                 std::cout << "Great! Now processing the calculation...\n";
                 double finalBPM = bpm * (6.0 / ticksPerRow); // Classic formula
-                std::cout << std::fixed << std::setprecision(2);
-                std::cout << "Final BPM: " << finalBPM << "\n";
+                std::cout << "Final BPM: " << formatDouble(finalBPM) << "\n";
                 std::cout << "Thank you for using the Tracker Music Calculator!\n";
                 return 0;
             }
@@ -73,10 +112,9 @@ int main()
     }
     else if (mode == 2)
     {
-        double bpm = 0.0;
         std::cout << "Modern mode selected.\n";
-        bpm = readDoublePolish("Please enter the BPM (Beats Per Minute, supports fractional values, MPTM only.):\n> ");
-        std::cout << "You entered: " << bpm << " BPM. Is that right?\n";
+        double bpm = readDouble("Please enter the BPM (Beats Per Minute, supports fractional values, MPTM only.):\n> ");
+        std::cout << "You entered: " << formatDouble(bpm) << " BPM. Is that right?\n";
 
         std::string confirmation;
         std::cout << "(Y/N) > ";
@@ -84,7 +122,7 @@ int main()
 
         if (to_lower(confirmation) == "yes" || to_lower(confirmation) == "y")
         {
-            int rowsPerBeat = 0; // fixed: was 0.0
+            int rowsPerBeat = 0;
             std::cout << "Great! Now enter the Rows Per Beat.\n> ";
             std::cin >> rowsPerBeat;
             std::cout << "You entered: " << rowsPerBeat << " Rows Per Beat. Is that right?\n";
@@ -101,8 +139,7 @@ int main()
                 }
                 std::cout << "Great! Now processing the calculation...\n";
                 double finalBPM = bpm * (4.0 / rowsPerBeat); // Modern formula
-                std::cout << std::fixed << std::setprecision(2);
-                std::cout << "Final BPM: " << finalBPM << "\n";
+                std::cout << "Final BPM: " << formatDouble(finalBPM) << "\n";
                 std::cout << "Thank you for using the Tracker Music Calculator!\n";
                 return 0;
             }
