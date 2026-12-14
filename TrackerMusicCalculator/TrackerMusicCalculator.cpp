@@ -3,8 +3,8 @@
 #include <iomanip>
 #include <sstream>
 #include <limits>
+#include <stdexcept>
 #include "TextFunctions.h"
-#include <stdexcept> // for std::invalid_argument
 
 char decimalSep = '.';
 bool enableAlternativeTempo = true;
@@ -22,7 +22,6 @@ std::string readLine(const std::string& prompt)
 double readDoubleWithDefault(const std::string& prompt, double defaultValue)
 {
     std::string input = readLine(prompt);
-
     if (input.empty()) {
         return defaultValue;
     }
@@ -39,7 +38,12 @@ double readDoubleWithDefault(const std::string& prompt, double defaultValue)
     }
 
     try {
-        return std::stod(input);
+        size_t pos = 0;
+        double value = std::stod(input, &pos);
+        if (pos != input.size()) {
+            throw std::invalid_argument("trailing characters");
+        }
+        return value;
     }
     catch (...) {
         std::cout << "That's not a valid number, using default.\n";
@@ -50,13 +54,17 @@ double readDoubleWithDefault(const std::string& prompt, double defaultValue)
 int readIntWithDefault(const std::string& prompt, int defaultValue)
 {
     std::string input = readLine(prompt);
-
     if (input.empty()) {
         return defaultValue;
     }
 
     try {
-        return std::stoi(input);
+        size_t pos = 0;
+        int value = std::stoi(input, &pos);
+        if (pos != input.size()) {
+            throw std::invalid_argument("trailing characters");
+        }
+        return value;
     }
     catch (...) {
         std::cout << "That's not a valid number, using default.\n";
@@ -64,14 +72,24 @@ int readIntWithDefault(const std::string& prompt, int defaultValue)
     }
 }
 
-// Enter = Yes
-std::string readConfirmation(const std::string& prompt)
+// Enter = Yes. Loops if you type garbage like "f".
+// Returns true = Yes, false = No
+bool readConfirmationBool(const std::string& prompt)
 {
-    std::string input = readLine(prompt);
-    if (input.empty()) {
-        return "y";
+    while (true) {
+        std::string input = readLine(prompt);
+        if (input.empty()) {
+            return true; // Enter = Yes
+        }
+        std::string lower = to_lower(input);
+        if (lower == "yes" || lower == "y") {
+            return true;
+        }
+        if (lower == "no" || lower == "n") {
+            return false;
+        }
+        std::cout << "Please enter Y or N.\n";
     }
-    return input;
 }
 
 std::string formatDouble(double value)
@@ -87,163 +105,127 @@ std::string formatDouble(double value)
     return s;
 }
 
-double calculate(int a, double b, double c, double d = 4.0) { // THE CALCULATIONS
-	if (a == 1) { // basically saying "if this is classic mode do this"
-		return b * 6.0 / c; // for example a BPM of 125 and Ticks Per Row of 6 would be 125 * 6 / 6 = 125
+// Ask BPM + confirmation, loop if user says No
+double readBPMWithConfirmation()
+{
+    while (true) {
+        double bpm = readDoubleWithDefault("Please enter the BPM (default: 125 - just press Enter for 125):\n> ", 125.0);
+        std::cout << "You entered: " << formatDouble(bpm) << " BPM. Is that right? (Enter = Yes)\n";
+        if (readConfirmationBool("(Y/N) > ")) {
+            return bpm;
+        }
+        std::cout << "Okay, let's try again.\n";
     }
-	else if (a == 2) { // basically saying "if this is modern mode do this"
-		return b * 4.0 / c; // for example a BPM of 125 and Rows Per Beat of 4 would be 125 * 4 / 4 = 125
+}
+
+// Ask for a value + confirmation, re-ask if it's 0 or user says No.
+int readNonZeroIntWithConfirmation(const std::string& valuePrompt, int defaultValue, const std::string& valueName)
+{
+    while (true) {
+        int value = readIntWithDefault(valuePrompt, defaultValue);
+        std::cout << "You entered: " << value << " " << valueName << ". Is that right? (Enter = Yes)\n";
+        if (!readConfirmationBool("(Y/N) > ")) {
+            std::cout << "Okay, let's try again.\n";
+            continue; // <-- No = re-ask same value, not restart
+        }
+        if (value == 0) {
+            std::cout << valueName << " can't be 0! Try again.\n";
+            continue;
+        }
+        return value;
     }
-	else if (a == 3) { // basically saying "if this is alternative mode do this"
-		return b * 15.0 * 4.0 / c / d; // for example a BPM of 125, Ticks Per Row of 6 and Rows Per Beat of 4 would be 125 * 15 * 4 / 6 / 4 = 125 * 15 / 6 = 312.5
+}
+
+double calculate(int mode, double bpm, double ticksPerRow, double rowsPerBeat = 4.0)
+{
+    if (mode == 1) { // Classic: BPM * 6 / Ticks Per Row
+        return bpm * 6.0 / ticksPerRow;
     }
-    std::cerr << "Error: Invalid mode selected.\n"; // throw error
-    throw std::invalid_argument("Invalid mode selected in calculate()"); // throw invalid argument
+    else if (mode == 2) { // Modern: BPM * 4 / Rows Per Beat
+        return bpm * 4.0 / rowsPerBeat;
+    }
+    else if (mode == 3) { // Alternative: BPM * 15 * 4 / Ticks / Rows
+        return bpm * 15.0 * 4.0 / ticksPerRow / rowsPerBeat;
+    }
+
+    throw std::invalid_argument("Invalid mode selected in calculate()");
 }
 
 int main()
 {
-    std::cout << "Welcome to the Tracker Music Calculator!\n";
-    std::cout << "Select a mode:\n";
-    std::cout << "1. Classic\n";
-    std::cout << "2. Modern\n";
-    if (enableAlternativeTempo) {
-        std::cout << "3. Alternative (EXPERIMENTAL)\n";
-    }
-    int mode = readIntWithDefault("(1/2/3 - just press Enter for 1) > ", 1);
-
-    if (mode == 1)
-    {
-        std::cout << "Classic mode selected.\n";
-        double bpm = readDoubleWithDefault("Please enter the BPM (default: 125 - just press Enter for 125):\n> ", 125.0);
-        std::cout << "You entered: " << formatDouble(bpm) << " BPM. Is that right? (Enter = Yes)\n";
-
-        std::string confirmation = readConfirmation("(Y/N) > ");
-
-        if (to_lower(confirmation) == "yes" || to_lower(confirmation) == "y")
-        {
-            int ticksPerRow = readIntWithDefault("Great! Now enter the Ticks Per Row (default: 6 - just press Enter for 6).\n> ", 6);
-            std::cout << "You entered: " << ticksPerRow << " Ticks Per Row. Is that right? (Enter = Yes)\n";
-
-            std::string confirmation2 = readConfirmation("(Y/N) > ");
-
-            if (to_lower(confirmation2) == "yes" || to_lower(confirmation2) == "y")
-            {
-                if (ticksPerRow == 0) {
-                    std::cout << "Ticks Per Row can't be 0!\n";
-                    return 0;
-                }
-                std::cout << "Great! Now processing the calculation...\n";
-                double finalBPM = calculate(1, bpm, ticksPerRow);
-                std::cout << "Final BPM: " << formatDouble(finalBPM) << "\n";
-                std::cout << "Thank you for using the Tracker Music Calculator!\n";
-                return 0;
-            }
-            else
-            {
-                std::cout << "Please restart the program and enter the correct Ticks Per Row.\n";
-            }
-        }
-        else
-        {
-            std::cout << "Please restart the program and enter the correct BPM.\n";
-        }
-    }
-    else if (mode == 2)
-    {
-        std::cout << "Modern mode selected.\n";
-        double bpm = readDoubleWithDefault("Please enter the BPM (default: 125 - just press Enter for 125):\n> ", 125.0);
-        std::cout << "You entered: " << formatDouble(bpm) << " BPM. Is that right? (Enter = Yes)\n";
-
-        std::string confirmation = readConfirmation("(Y/N) > ");
-
-        if (to_lower(confirmation) == "yes" || to_lower(confirmation) == "y")
-        {
-            int rowsPerBeat = readIntWithDefault("Great! Now enter the Rows Per Beat (default: 4 - just press Enter for 4).\n> ", 4);
-            std::cout << "You entered: " << rowsPerBeat << " Rows Per Beat. Is that right? (Enter = Yes)\n";
-
-            std::string confirmation2 = readConfirmation("(Y/N) > ");
-
-            if (to_lower(confirmation2) == "yes" || to_lower(confirmation2) == "y")
-            {
-                if (rowsPerBeat == 0) {
-                    std::cout << "Rows Per Beat can't be 0!\n";
-                    return 0;
-                }
-                std::cout << "Great! Now processing the calculation...\n";
-                double finalBPM = calculate(2, bpm, rowsPerBeat);
-                std::cout << "Final BPM: " << formatDouble(finalBPM) << "\n";
-                std::cout << "Thank you for using the Tracker Music Calculator!\n";
-                return 0;
-            }
-            else
-            {
-                std::cout << "Please restart the program and enter the correct Rows Per Beat.\n";
-            }
-        }
-        else
-        {
-            std::cout << "Please restart the program and enter the correct BPM.\n";
-        }
-    }
-    else if (mode == 3)
-    {
+    try {
+        std::cout << "Welcome to the Tracker Music Calculator!\n";
+        std::cout << "Select a mode:\n";
+        std::cout << "1. Classic\n";
+        std::cout << "2. Modern\n";
         if (enableAlternativeTempo) {
-            std::cout << "Alternative mode selected (WARNING! EXPERIMENTAL!).\n";
-            double bpm = readDoubleWithDefault("Please enter the BPM (default: 125 - just press Enter for 125):\n> ", 125.0);
-            std::cout << "You entered: " << formatDouble(bpm) << " BPM. Is that right? (Enter = Yes)\n";
+            std::cout << "3. Alternative (EXPERIMENTAL)\n";
+        }
 
-            std::string confirmation = readConfirmation("(Y/N) > ");
+        int mode = readIntWithDefault("(1/2/3 - just press Enter for 1) > ", 1);
 
-            if (to_lower(confirmation) == "yes" || to_lower(confirmation) == "y")
-            {
-                int ticksPerRow = readIntWithDefault("Great! Now enter the Ticks Per Row (default: 6 - just press Enter for 6).\n> ", 6);
-                std::cout << "You entered: " << ticksPerRow << " Ticks Per Row. Is that right? (Enter = Yes)\n";
+        if (mode == 1)
+        {
+            std::cout << "Classic mode selected.\n";
+            double bpm = readBPMWithConfirmation();
+            int ticksPerRow = readNonZeroIntWithConfirmation(
+                "Great! Now enter the Ticks Per Row (default: 6 - just press Enter for 6).\n> ",
+                6, "Ticks Per Row");
 
-                std::string confirmation2 = readConfirmation("(Y/N) > ");
+            std::cout << "Great! Now processing the calculation...\n";
+            double finalBPM = calculate(1, bpm, ticksPerRow);
+            std::cout << "Final BPM: " << formatDouble(finalBPM) << "\n";
+            std::cout << "Thank you for using the Tracker Music Calculator!\n";
+            return 0;
+        }
+        else if (mode == 2)
+        {
+            std::cout << "Modern mode selected.\n";
+            double bpm = readBPMWithConfirmation();
+            int rowsPerBeat = readNonZeroIntWithConfirmation(
+                "Great! Now enter the Rows Per Beat (default: 4 - just press Enter for 4).\n> ",
+                4, "Rows Per Beat");
 
-                if (to_lower(confirmation2) == "yes" || to_lower(confirmation2) == "y")
-                {
-                    int rowsPerBeat = readIntWithDefault("Great! Now enter the Rows Per Beat (RPB, default: 4 - just press Enter for 4).\n> ", 4);
-                    std::cout << "You entered: " << rowsPerBeat << " Rows Per Beat. Is that right? (Enter = Yes)\n";
+            std::cout << "Great! Now processing the calculation...\n";
+            double finalBPM = calculate(2, bpm, rowsPerBeat);
+            std::cout << "Final BPM: " << formatDouble(finalBPM) << "\n";
+            std::cout << "Thank you for using the Tracker Music Calculator!\n";
+            return 0;
+        }
+        else if (mode == 3)
+        {
+            if (enableAlternativeTempo) {
+                std::cout << "Alternative mode selected (WARNING! EXPERIMENTAL!).\n";
+                double bpm = readBPMWithConfirmation();
 
-                    std::string confirmation3 = readConfirmation("(Y/N) > ");
+                int ticksPerRow = readNonZeroIntWithConfirmation(
+                    "Great! Now enter the Ticks Per Row (default: 6 - just press Enter for 6).\n> ",
+                    6, "Ticks Per Row");
 
-                    if (to_lower(confirmation3) == "yes" || to_lower(confirmation3) == "y")
-                    {
-                        if (ticksPerRow == 0 || rowsPerBeat == 0) {
-                            std::cout << "Ticks / Rows can't be 0!\n";
-                            return 0;
-                        }
+                int rowsPerBeat = readNonZeroIntWithConfirmation(
+                    "Great! Now enter the Rows Per Beat (RPB, default: 4 - just press Enter for 4).\n> ",
+                    4, "Rows Per Beat");
 
-                        std::cout << "Great! Now processing the calculation...\n";
-                        double finalBPM = calculate(3, bpm, ticksPerRow, rowsPerBeat);
-                        std::cout << "Final BPM: " << formatDouble(finalBPM) << "\n";
-                        std::cout << "Thank you for using the Tracker Music Calculator!\n";
-                        return 0;
-                    }
-                    else
-                    {
-                        std::cout << "Please restart the program and enter the correct Rows Per Beat.\n";
-                    }
-                }
-                else
-                {
-                    std::cout << "Please restart the program and enter the correct Ticks Per Row.\n";
-                }
+                std::cout << "Great! Now processing the calculation...\n";
+                double finalBPM = calculate(3, bpm, ticksPerRow, rowsPerBeat);
+                std::cout << "Final BPM: " << formatDouble(finalBPM) << "\n";
+                std::cout << "Thank you for using the Tracker Music Calculator!\n";
+                return 0;
             }
-            else
-            {
-                std::cout << "Please restart the program and enter the correct BPM.\n";
+            else {
+                std::cout << "Why did you peek inside the code!?\n";
             }
         }
-        else {
-            std::cout << "Why did you peek inside the code!?\n";
+        else
+        {
+            throw std::invalid_argument("Invalid mode selected");
         }
     }
-    else
-    {
+    catch (const std::invalid_argument& e) {
+        std::cerr << "Error: " << e.what() << "\n";
         std::cout << "Invalid selection. Please restart the calculator and select a valid mode.\n";
+        return 1;
     }
+
     return 0;
 }
