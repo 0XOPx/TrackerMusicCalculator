@@ -5,16 +5,16 @@ The calculator uses the real formulas of tracker music formats, with modes of Cl
 
 ### Features
 - Calculate the speed of Tracker Music.
-- Use Classic Tempo Mode, Modern Tempo Mode or Alternative Tempo Mode (experimental).
+- Use Classic Tempo Mode, Modern Tempo Mode or the experimental Alternative Tempo Mode.
 - That's everything!
 
 ### How to Use
 1. Download the calculator.
 2. Open the app.
-3. Select the tempo mode you want (Classic, Modern or Alternative (experimental).
-4. Input the required input into the fields.
-5. Wait for the result (usually very fast).
-6. And there you go!
+3. Select the tempo mode you want (Classic, Modern or the experimental Alternative mode.
+4. Input the required inputs into the fields.
+5. Wait for the result, which is usually very fast.
+6. Use the result!
 
 ### Contributing
 If you want to contribute to the calculator, feel free! Fork the repo, make some changes, and submit a PR!
